@@ -19,6 +19,8 @@ type FetchOptions = {
   body?: unknown;
   telegramInitData?: string | null;
   timeoutMs?: number;
+  bearer?: string;
+  baseUrl?: string;
 };
 
 export async function httpJson<T>(path: string, options: FetchOptions = {}): Promise<T> {
@@ -26,6 +28,7 @@ export async function httpJson<T>(path: string, options: FetchOptions = {}): Pro
     "Content-Type": "application/json",
   };
 
+  if (options.bearer) headers.Authorization = `Bearer ${options.bearer}`;
   if (options.telegramInitData) {
     headers["X-Telegram-Init-Data"] = options.telegramInitData;
   }
@@ -35,7 +38,7 @@ export async function httpJson<T>(path: string, options: FetchOptions = {}): Pro
   const timeout = window.setTimeout(() => controller.abort(), options.timeoutMs ?? 12000);
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
+    response = await fetch(`${options.baseUrl ?? API_BASE_URL}${normalizedPath}`, {
       method: options.method ?? "GET",
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,

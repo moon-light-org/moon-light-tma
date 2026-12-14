@@ -9,12 +9,18 @@ const timeout = window.setTimeout(() => {
   retry.hidden = false;
 }, 12000);
 
-// Neither Telegram's external script nor profile/map requests gate first paint.
-void loadTelegramWebApp();
-void init({ debug: import.meta.env.DEV, eruda: false, mockForMacOS: true })
-  .catch((error: unknown) => console.warn("TMA init failed:", error));
+async function start() {
+  if (/^\/admin\/?$/.test(window.location.pathname)) {
+    await import("./admin");
+    return;
+  }
+  void loadTelegramWebApp();
+  void init({ debug: import.meta.env.DEV, eruda: false, mockForMacOS: true })
+    .catch((error: unknown) => console.warn("TMA init failed:", error));
+  await import("./renderApp");
+}
 
-void import("./renderApp").then(() => {
+void start().then(() => {
   window.clearTimeout(timeout);
 }).catch((error: unknown) => {
   window.clearTimeout(timeout);
