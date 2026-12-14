@@ -264,3 +264,25 @@ footer nav button:not([aria-current]):hover {
     padding: 4px;
   }
 }
+
+.portal > nav {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.admin-post details {
+  margin-top: 12px;
+}
+.admin-post summary {
+  cursor: pointer;
+  color: #3458a4;
+  font-weight: 600;
+}
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.post-actions:empty {
+  display: none;
+}

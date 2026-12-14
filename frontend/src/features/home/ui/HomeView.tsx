@@ -1,3 +1,4 @@
+import { PublicationList } from "../../../shared/ui/Publications";
 import { ArrowLeft, ArrowRight, BadgeCheck, Bitcoin, Map, MapPin, Navigation, Search, Zap } from "lucide-react";
 import { MAIN_CATEGORY_BY_VALUE } from "../../../entities/location/model/mainCategories";
 import type { Location } from "../../../entities/location/model/types";
@@ -19,6 +20,7 @@ type HomeViewProps = {
   onSelectLocation: (location: Location) => void;
   onSection: (section: HomeSection | null) => void;
   onMore: () => void;
+  onWrite?: () => void;
 };
 
 const sectionTitle = { popular: "Popular places", "first-check-in": "First check-in" };
@@ -53,7 +55,7 @@ function HomeCarousel({ title, section, places, approximate, onSelectLocation, o
   </section>;
 }
 
-export function HomeView({ data, loading, error, preciseLocation, locating, section, sectionPage, sectionLoading, onSearch, onLocate, onMap, onSelectLocation, onSection, onMore }: HomeViewProps) {
+export function HomeView({ data, loading, error, preciseLocation, locating, section, sectionPage, sectionLoading, onSearch, onLocate, onMap, onSelectLocation, onSection, onMore, onWrite }: HomeViewProps) {
   if (section) {
     return <section className="home-page home-page--list" aria-label={sectionTitle[section]}>
       <header className="home-list-header"><button type="button" onClick={() => onSection(null)} aria-label="Back to Home"><ArrowLeft size={20} /></button><div><span>Places</span><h1>{sectionTitle[section]}</h1></div></header>
@@ -86,6 +88,8 @@ export function HomeView({ data, loading, error, preciseLocation, locating, sect
         <HomeCarousel title="Popular places" section="popular" places={data.popular} approximate={data.source === "ip"} onSelectLocation={onSelectLocation} onSection={onSection} />
         <HomeCarousel title="First check-in" section="first-check-in" places={data.firstCheckIn} approximate={data.source === "ip"} onSelectLocation={onSelectLocation} onSection={onSection} />
       </> : null}
+      <PublicationList kind="articles" onWrite={onWrite} />
+      <PublicationList kind="newsfeed" />
     </div>
   </section>;
 }

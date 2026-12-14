@@ -1,3 +1,4 @@
+import { ArticleEditor } from "../../shared/ui/Publications";
 import { Activities } from "./Activities";
 import { useState } from "react";
 import { ArrowLeft, ChevronRight, Pencil, X } from "lucide-react";
@@ -6,6 +7,7 @@ import { ProfileArticle, type ProfileArticleKind } from "./ProfileArticle";
 
 type ProfileSheetProps = {
   isOpen: boolean;
+  startWriting: boolean;
   profileInitial: string;
   telegramUser: TelegramUser | null;
   userProfile: UserProfile | null;
@@ -18,9 +20,9 @@ type ProfileSheetProps = {
   onClose: () => void;
 };
 
-export function ProfileSheet({ isOpen, profileInitial, telegramUser, userProfile, telegramInitData,
+export function ProfileSheet({ startWriting, isOpen, profileInitial, telegramUser, userProfile, telegramInitData,
   hasPendingSubmission, isSavingProfile, profileError, onSaveProfile, onAddLocationClick, onClose }: ProfileSheetProps) {
-  const [view, setView] = useState<"menu" | "edit" | "activity" | ProfileArticleKind>("menu");
+  const [view, setView] = useState<"menu" | "edit" | "activity" | "write" | ProfileArticleKind>(startWriting ? "write" : "menu");
   const [nicknameInput, setNicknameInput] = useState(userProfile?.nickname ?? "");
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -66,6 +68,7 @@ export function ProfileSheet({ isOpen, profileInitial, telegramUser, userProfile
               <button type="button" disabled title="Coming soon" aria-label="Contact us, coming soon">
                 <span>Contact us<small>Coming soon</small></span><ChevronRight size={19} />
               </button>
+              <button type="button" disabled={!userProfile} onClick={() => setView("write")}><span>Write an article</span><ChevronRight size={19} /></button>
               <button type="button" disabled={!userProfile} onClick={() => setView("activity")}><span>My activities</span><ChevronRight size={19} /></button>
               <button type="button" disabled title="Coming soon" aria-label="My saves, coming soon"><span>My saves<small>Coming soon</small></span><ChevronRight size={19} /></button>
               <button type="button" onClick={() => setView("privacy")}><span>Privacy policy</span><ChevronRight size={19} /></button>
@@ -74,7 +77,7 @@ export function ProfileSheet({ isOpen, profileInitial, telegramUser, userProfile
               <button type="button" disabled title="Coming soon" aria-label="Delete account, coming soon"><span>Delete account<small>Coming soon</small></span><ChevronRight size={19} /></button>
             </nav>
             {hasPendingSubmission && <p className="profile-page__note">Your submitted place is pending confirmation.</p>}
-          </> : view === "edit" ? <div className="profile-page__subview">
+          </> : view === "write" ? <ArticleEditor telegramInitData={telegramInitData} onActivity={() => setView("activity")} /> : view === "edit" ? <div className="profile-page__subview">
             <h1>Edit profile</h1>
             <label className="form-label" htmlFor="profile-nickname">Nickname</label>
             <input id="profile-nickname" className="onboarding-input" value={nicknameInput} onChange={(event) => setNicknameInput(event.target.value)} maxLength={32} placeholder="Enter nickname" />

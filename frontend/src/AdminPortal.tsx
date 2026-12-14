@@ -1,6 +1,9 @@
+import { Composer, PublicationBody, type Publication } from "./shared/ui/Publications";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import {
   Users,
+  BookOpen,
+  Newspaper,
   MapPin,
   Flag,
   LogOut,
@@ -23,9 +26,11 @@ const tabs = [
   ["members", "Members", Users],
   ["locations", "Locations", MapPin],
   ["reports", "Reports", Flag],
+  ["articles", "Articles", BookOpen],
+  ["newsfeed", "Newsfeed", Newspaper],
 ] as const;
 type Tab = (typeof tabs)[number][0];
-type Row = Location | LocationReview | AdminLocationReport | UserProfile;
+type Row = Publication | Location | LocationReview | AdminLocationReport | UserProfile;
 const message = (e: unknown) => (e instanceof Error ? e.message : "Could not connect. Try again.");
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
 function Brand() {
@@ -107,6 +112,7 @@ export function Admin() {
 function Dashboard({ token, logout }: { token: string; logout: (expired?: boolean) => void }) {
   const [tab, setTab] = useState<Tab>("members");
   const [place, setPlace] = useState<Location | null>(null);
+  const [pendingArticles, setPendingArticles] = useState(true);
   const [pending, setPending] = useState(false);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
@@ -128,7 +134,9 @@ function Dashboard({ token, logout }: { token: string; logout: (expired?: boolea
     page +
     "&size=" +
     size +
-    (tab === "locations" && !place && pending ? "&pending=true" : "");
+    ((tab === "locations" && !place && pending) || (tab === "articles" && pendingArticles)
+      ? "&pending=true"
+      : "");
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -182,6 +190,54 @@ function Dashboard({ token, logout }: { token: string; logout: (expired?: boolea
     }
   }
   function row(item: Row) {
+    if ("kind" in item) {
+      return (
+        <div className="admin-post">
+          <strong>{item.title}</strong>
+          <small>
+            {item.author?.nickname || "MoonLight"} · {date(item.created_at)} · {item.status}
+          </small>
+          <details>
+            <summary>Read full {item.kind === "articles" ? "article" : "post"}</summary>
+            <PublicationBody item={item} />
+          </details>
+          <div className="post-actions">
+            {item.status === "pending" && (
+              <>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    change("Approve and publish this article", "articles/" + item.id, "PATCH", {
+                      status: "published",
+                    })
+                  }
+                >
+                  Approve and publish
+                </button>
+                <button
+                  className="danger"
+                  onClick={() =>
+                    change("Reject this submission", "articles/" + item.id, "PATCH", {
+                      status: "rejected",
+                    })
+                  }
+                >
+                  Reject
+                </button>
+              </>
+            )}
+            {item.status === "published" && (
+              <button
+                className="danger"
+                onClick={() => change("Delete this published item", item.kind + "/" + item.id, "DELETE")}
+              >
+                Delete
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
     if ("nickname" in item) {
       const role = item.role === "admin" ? "user" : "admin";
       return (
@@ -308,7 +364,36 @@ function Dashboard({ token, logout }: { token: string; logout: (expired?: boolea
           </button>
         )}
         <h1>{place ? "Reviews · " + place.name : tabs.find(([id]) => id === tab)?.[1]}</h1>
+        {tab === "newsfeed" && (
+          <Composer
+            news
+            save={async (body) => {
+              try {
+                await httpJson("/api/portal/newsfeed", { method: "POST", body, baseUrl, bearer: token });
+                navigate("newsfeed");
+                setNotice("Post published.");
+              } catch (e) {
+                if (e instanceof HttpError && e.status === 401) logout(true);
+                throw e;
+              }
+            }}
+          />
+        )}
         <div className="toolbar">
+          {tab === "articles" && (
+            <label>
+              <input
+                type="checkbox"
+                checked={pendingArticles}
+                disabled={saving}
+                onChange={(event) => {
+                  setPendingArticles(event.target.checked);
+                  navigate(tab);
+                }}
+              />
+              Pending only
+            </label>
+          )}
           <input
             type="search"
             placeholder="Search this page"

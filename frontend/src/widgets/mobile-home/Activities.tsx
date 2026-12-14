@@ -1,3 +1,4 @@
+import { PublicationList } from "../../shared/ui/Publications";
 import { useState, useEffect } from "react";
 import { MapPinCheck, Star, MapPinned, Flag } from "lucide-react";
 import { httpJson } from "../../shared/api/http";
@@ -43,6 +44,7 @@ export function Activities({ telegramInitData }: { telegramInitData: string | nu
   return (
     <div className="activities">
       <h1>My activities</h1>
+      <PublicationList kind="mine" telegramInitData={telegramInitData} />
       {error ? (
         <p role="alert">
           Couldn’t load your activities.{" "}

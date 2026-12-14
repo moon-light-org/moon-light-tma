@@ -1,0 +1,172 @@
+.publications,
+.publication-form {
+  color: #172237;
+  margin: 26px 0 12px;
+  overflow-wrap: anywhere;
+}
+.pub-heading,
+.pub-heading h2,
+.publications button,
+.pub-pages,
+.pub-card b,
+.publication-body a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pub-heading,
+.pub-pages {
+  justify-content: space-between;
+}
+.pub-heading h2,
+.publication-form h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.publications button,
+.publication-form button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: #3458a4;
+  cursor: pointer;
+  padding: 10px 0;
+}
+.publications button:disabled {
+  opacity: 0.45;
+}
+.publications > p,
+.publication-form p,
+.pub-pages {
+  color: #617188;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.pub-grid {
+  margin-top: 12px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+}
+.publications .pub-card {
+  align-items: flex-start;
+  flex-direction: column;
+  color: #172237;
+  text-align: left;
+  border: 1px solid #e0e6ef;
+  background: white;
+  border-radius: 16px;
+  padding: 17px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pub-card:hover {
+  border-color: #96add1;
+}
+.pub-card small,
+.pub-reader small {
+  font-size: 12px;
+  color: #65738a;
+}
+.pub-card strong {
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.35px;
+}
+.pub-card span {
+  color: #596b84;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pub-card b {
+  color: #3458a4;
+  font-size: 12px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.pub-reader {
+  width: min(620px, 94vw);
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 24px;
+  border: none;
+  border-radius: 20px;
+  background: white;
+  color: #172237;
+  overflow-wrap: anywhere;
+}
+.pub-reader button {
+  float: right;
+  padding: 0 0 10px 12px;
+}
+.pub-reader h2 {
+  line-height: 1.25;
+  margin: 14px 0;
+}
+.pub-reader::backdrop {
+  background: #14233a99;
+  backdrop-filter: blur(3px);
+}
+.publication-body p {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.publication-body a {
+  color: #3458a4;
+}
+.publication-form {
+  width: 100%;
+  border: 1px solid #e0e6ef;
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: none;
+  margin: 14px 0 24px;
+}
+.publication-form label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 16px 0;
+}
+.publication-form input,
+.publication-form textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #ced7e5;
+  color: #172237;
+  background: white;
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.publication-form button {
+  background: #172237;
+  color: white;
+  border-radius: 11px;
+  padding: 14px 20px;
+  width: 100%;
+}
+.publication-form button:hover:not(:disabled) {
+  background: #304361;
+}
+.publication-form [role="alert"] {
+  color: #b0243a;
+}

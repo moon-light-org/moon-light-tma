@@ -101,6 +101,7 @@ export function HomePage() {
   const [isDiscoverOpen,     setIsDiscoverOpen]     = useState(false);
   const [isHomeOpen,         setIsHomeOpen]         = useState(true);
   const [isDiscoverLoading,  setIsDiscoverLoading]  = useState(false);
+  const [writeArticle, setWriteArticle] = useState(false);
   const [isProfileOpen,      setIsProfileOpen]      = useState(false);
   const [isAwaitingMapPickForNewLocation, setIsAwaitingMapPickForNewLocation] = useState(false);
   const [canRenderMap,       setCanRenderMap]       = useState(true);
@@ -576,6 +577,7 @@ export function HomePage() {
 
   const openProfile = async () => {
     setProfileError(null);
+    setWriteArticle(false);
     setIsProfileOpen(true);
 
     if (!telegramUser || IS_DEV_FALLBACK) {
@@ -745,6 +747,7 @@ export function HomePage() {
         onSelectLocation={handleOpenLocationDetail}
         onSection={setHomeSection}
         onMore={loadMoreHomePlaces}
+        onWrite={userProfile && telegramInitData ? () => { setWriteArticle(true); setIsProfileOpen(true); } : undefined}
       /> : null}
 
       {canRenderMap && !isDiscoverOpen && !isHomeOpen ? (
@@ -853,6 +856,7 @@ export function HomePage() {
       {isProfileOpen ? (
         <ProfileSheet
           isOpen={isProfileOpen}
+          startWriting={writeArticle}
           profileInitial={profileInitial}
           telegramUser={telegramUser}
           userProfile={userProfile}
