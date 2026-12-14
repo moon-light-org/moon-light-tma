@@ -43,7 +43,7 @@ import { HomeView } from "../../features/home/ui/HomeView";
 import { LocationDetailSheet } from "../../features/location-detail/ui/LocationDetailSheet";
 import { SearchSheet } from "../../features/search/ui/SearchSheet";
 import { getTelegramInitData, useTelegramUser } from "../../shared/telegram/useTelegramUser";
-import { canRequestLocation, getCheckInLocation, getCurrentLocation, openLocationSettingsIfDenied } from "../../shared/telegram/location";
+import { canRequestLocation, type LocationFix, getCurrentLocation, openLocationSettingsIfDenied } from "../../shared/telegram/location";
 import { LocationMap } from "../../widgets/location-map/LocationMap";
 import { HomeControls } from "../../widgets/mobile-home/HomeControls";
 import { BottomNavigation, ExploreToolbar, MapLoader, PlacePreview } from "../../widgets/mobile-home/AppShell";
@@ -211,12 +211,7 @@ export function HomePage() {
     return "?";
   }, [telegramUser, userProfile?.nickname]);
 
-  const placesAddedCount = useMemo(() => {
-    if (!userProfile) {
-      return 0;
-    }
-    return locations.filter((location) => location.user_id === userProfile.id).length;
-  }, [locations, userProfile]);
+  const [checkInVersion, setCheckInVersion] = useState(0);
 
   const homeSearchLocations = useMemo(() => {
     const merged = new Map(locations.map((location) => [location.id, location]));
@@ -256,7 +251,7 @@ export function HomePage() {
       if (active) setHomeError(error instanceof Error ? error.message : "Could not load places.");
     }).finally(() => { if (active) setHomeLoading(false); });
     return () => { active = false; };
-  }, [userLocation, telegramInitData]);
+  }, [userLocation, telegramInitData, checkInVersion]);
 
   useEffect(() => {
     if (!homeSection) return;
@@ -269,7 +264,7 @@ export function HomePage() {
       if (active) setHomeError(error instanceof Error ? error.message : "Could not load places.");
     }).finally(() => { if (active) setHomeSectionLoading(false); });
     return () => { active = false; };
-  }, [homeSection, userLocation, telegramInitData]);
+  }, [homeSection, userLocation, telegramInitData, checkInVersion]);
 
   const loadMoreHomePlaces = () => {
     if (!homeSection || !homeSectionPage?.nextOffset || homeSectionLoading) return;
@@ -491,10 +486,10 @@ export function HomePage() {
     await createLocationReport(selectedLocation.id, payload, telegramInitData);
   };
 
-  const handleCheckIn = async () => {
+  const handleCheckIn = async (position: LocationFix) => {
     if (!selectedLocation) return;
-    const position = await getCheckInLocation();
     await createLocationCheckIn(selectedLocation.id, position, telegramInitData);
+    setCheckInVersion(value => value + 1);
   };
 
   const handleLocateMe = () => {
@@ -861,7 +856,7 @@ export function HomePage() {
           profileInitial={profileInitial}
           telegramUser={telegramUser}
           userProfile={userProfile}
-          placesAddedCount={placesAddedCount}
+          telegramInitData={telegramInitData}
           hasPendingSubmission={hasPendingSubmission}
           isSavingProfile={isProfileSaving}
           profileError={profileError}

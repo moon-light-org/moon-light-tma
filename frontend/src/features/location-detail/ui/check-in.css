@@ -1,0 +1,95 @@
+.visit {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: white;
+  color: #172237;
+  width: min(430px, 94vw);
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+}
+.visit::backdrop {
+  background: #101b32a8;
+  backdrop-filter: blur(4px);
+}
+.visit-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px;
+  min-height: min(560px, 90dvh);
+}
+.visit header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #e3e8ef;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.visit small {
+  display: block;
+  color: #617188;
+  margin-top: 4px;
+}
+.visit section {
+  margin: auto;
+  text-align: center;
+  max-width: 315px;
+}
+.visit section span {
+  display: inline-grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: #eef3ff;
+  color: #345fca;
+}
+.visit section span[data-checked="true"] {
+  background: #dff8ed;
+  color: #087553;
+}
+.visit h2 {
+  font-size: 23px;
+  letter-spacing: -0.7px;
+  margin: 20px 0 8px;
+}
+.visit p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #57667c;
+  margin: 0;
+}
+.visit footer {
+  display: grid;
+  gap: 8px;
+}
+.visit footer button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  border: none;
+  background: #f0f3f8;
+  color: #172237;
+  border-radius: 12px;
+  min-height: 46px;
+}
+.visit footer .visit-primary {
+  background: #172237;
+  color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .visit-spin {
+    animation: visit-turn 1s linear infinite;
+  }
+}
+@keyframes visit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

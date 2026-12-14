@@ -128,6 +128,8 @@ export async function getCurrentLocation(): Promise<Coordinates> {
 }
 
 /** Check-ins need a new fix and its reported accuracy, not the map's cached coordinates. */
+export class LocationDeniedError extends Error {}
+
 export async function getCheckInLocation(): Promise<LocationFix> {
   const sdkLoaded = typeof document === "undefined" ? true : await loadTelegramWebApp();
   if (!sdkLoaded && /tgWebAppData=/.test(window.location.hash + window.location.search)) {
@@ -145,7 +147,7 @@ export async function getCheckInLocation(): Promise<LocationFix> {
       }
     }
     if (manager.isAccessRequested && !manager.isAccessGranted) {
-      throw new Error("Location access is disabled. Open Telegram location settings and try again.");
+      throw new LocationDeniedError("Location access is disabled. Open Telegram location settings and try again.");
     }
     if (nativeReady && manager.isLocationAvailable) {
       let location: (Coordinates & { horizontal_accuracy?: number | null }) | null | undefined;
@@ -154,7 +156,7 @@ export async function getCheckInLocation(): Promise<LocationFix> {
       } catch (error) {
         if (!(error instanceof LocationTimeoutError)) throw error;
       }
-      if (location === null) throw new Error("Location was not shared. Enable location access and try again.");
+      if (location === null) throw new LocationDeniedError("Location was not shared. Enable location access and try again.");
       if (location) {
         if (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) {
           throw new Error("Your current location is unavailable. Try again.");
@@ -174,10 +176,11 @@ export async function getCheckInLocation(): Promise<LocationFix> {
   try {
     position = await browserPosition({ enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
   } catch (initialError) {
-    if ((initialError as { code?: number } | null)?.code === 1) throw new Error(browserErrorMessage(initialError));
+    if ((initialError as { code?: number } | null)?.code === 1) throw new LocationDeniedError(browserErrorMessage(initialError));
     try {
       position = await browserPosition({ enableHighAccuracy: false, timeout: 8000, maximumAge: 0 });
     } catch (error) {
+      if ((error as GeolocationPositionError)?.code === 1) throw new LocationDeniedError(browserErrorMessage(error));
       throw new Error(browserErrorMessage(error));
     }
   }

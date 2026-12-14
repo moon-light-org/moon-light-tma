@@ -1,3 +1,5 @@
+import { CheckInDialog } from "./CheckInDialog";
+import type { LocationFix } from "../../../shared/telegram/location";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BadgeCheck, Bitcoin, Clock3, Copy, CreditCard, ExternalLink, Flag, Map, MapPin, MapPinCheck, MessageSquarePlus, Phone, ShieldAlert, X, Zap } from "lucide-react";
 import { MAIN_CATEGORY_BY_VALUE } from "../../../entities/location/model/mainCategories";
@@ -19,7 +21,7 @@ type LocationDetailSheetProps = {
   onShowOnMap?: () => void;
   onCreateReview: (payload: CreateLocationReviewPayload) => Promise<void>;
   onCreateReport: (payload: CreateLocationReportPayload) => Promise<void>;
-  onCheckIn: () => Promise<void>;
+  onCheckIn: (position: LocationFix) => Promise<void>;
 };
 
 const REVIEW_TITLE_MAX_LENGTH = 42;
@@ -92,8 +94,7 @@ export function LocationDetailSheet({
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isCheckingIn, setIsCheckingIn] = useState(false);
-  const [checkInMessage, setCheckInMessage] = useState<string | null>(null);
+  const [checkInOpen, setCheckInOpen] = useState(false);
   const [hasCheckedIn, setHasCheckedIn] = useState(false);
   const orderedPhotos = useMemo(() => {
     const list = [...photos];
@@ -130,13 +131,13 @@ export function LocationDetailSheet({
       setIsSubmittingReview(false);
       setShowAllReviews(false);
       setError(null);
-      setCheckInMessage(null);
+      setCheckInOpen(false);
       setHasCheckedIn(false);
     }
   }, [isOpen]);
 
   useEffect(() => {
-    setCheckInMessage(null);
+    setCheckInOpen(false);
     setHasCheckedIn(false);
   }, [location?.id]);
 
@@ -160,20 +161,6 @@ export function LocationDetailSheet({
     try { setError(null); setIsSubmittingReport(true); await onCreateReport(payload); }
     catch (err) { setError(err instanceof Error ? err.message : "Failed to report location"); throw err; }
     finally { setIsSubmittingReport(false); }
-  };
-
-  const handleCheckIn = async () => {
-    setIsCheckingIn(true);
-    setCheckInMessage(null);
-    try {
-      await onCheckIn();
-      setHasCheckedIn(true);
-      setCheckInMessage("Check-in confirmed. Thanks for visiting!");
-    } catch (err) {
-      setCheckInMessage(err instanceof Error ? err.message : "Could not check in. Try again.");
-    } finally {
-      setIsCheckingIn(false);
-    }
   };
 
   const isPage = variant === "page";
@@ -212,13 +199,17 @@ export function LocationDetailSheet({
             <span className="location-detail-check-in__icon" aria-hidden="true"><MapPinCheck size={22} /></span>
             <div className="location-detail-check-in__copy">
               <strong>Check in at this place</strong>
-              <p>Available when you are within 100 m.</p>
+              <p>{location.is_approved ? "Available when you are within 100 m." : "Available once this place is verified."}</p>
             </div>
-            <button type="button" className="btn-primary" disabled={!canContribute || isCheckingIn || hasCheckedIn} onClick={handleCheckIn}>
-              {isCheckingIn ? "Checking…" : hasCheckedIn ? "Checked in" : "Check in"}
+            <button type="button" className="btn-primary" disabled={!canContribute || !location.is_approved || hasCheckedIn} onClick={() => setCheckInOpen(true)}>
+              {hasCheckedIn ? "Checked in" : "Check in"}
             </button>
             {!canContribute ? <p className="location-detail-check-in__message">Open MoonLight in Telegram and create a profile to check in.</p> : null}
-            {checkInMessage ? <p className="location-detail-check-in__message" role="status">{checkInMessage}</p> : null}
+            {checkInOpen && <CheckInDialog place={location} submit={onCheckIn}
+              onSuccess={() => setHasCheckedIn(true)} onClose={() => setCheckInOpen(false)}
+              onReview={() => { setCheckInOpen(false); setIsReviewFlowOpen(true); }}
+              onReport={() => { setCheckInOpen(false); setIsReportFlowOpen(true); }}
+              onMap={() => { setCheckInOpen(false); if (onShowOnMap) onShowOnMap(); else onClose(); }} />}
             {hasCheckedIn ? <button type="button" className="location-detail-check-in__review" onClick={() => setIsReviewFlowOpen(true)}>Review this place</button> : null}
           </section>
           <section className="location-detail-section location-detail-description-card">

@@ -1,3 +1,4 @@
+import { Activities } from "./Activities";
 import { useState } from "react";
 import { ArrowLeft, ChevronRight, Pencil, X } from "lucide-react";
 import type { TelegramUser, UserProfile } from "../../entities/user/model/types";
@@ -8,7 +9,7 @@ type ProfileSheetProps = {
   profileInitial: string;
   telegramUser: TelegramUser | null;
   userProfile: UserProfile | null;
-  placesAddedCount: number;
+  telegramInitData: string | null;
   hasPendingSubmission: boolean;
   isSavingProfile: boolean;
   profileError: string | null;
@@ -17,7 +18,7 @@ type ProfileSheetProps = {
   onClose: () => void;
 };
 
-export function ProfileSheet({ isOpen, profileInitial, telegramUser, userProfile, placesAddedCount,
+export function ProfileSheet({ isOpen, profileInitial, telegramUser, userProfile, telegramInitData,
   hasPendingSubmission, isSavingProfile, profileError, onSaveProfile, onAddLocationClick, onClose }: ProfileSheetProps) {
   const [view, setView] = useState<"menu" | "edit" | "activity" | ProfileArticleKind>("menu");
   const [nicknameInput, setNicknameInput] = useState(userProfile?.nickname ?? "");
@@ -65,7 +66,7 @@ export function ProfileSheet({ isOpen, profileInitial, telegramUser, userProfile
               <button type="button" disabled title="Coming soon" aria-label="Contact us, coming soon">
                 <span>Contact us<small>Coming soon</small></span><ChevronRight size={19} />
               </button>
-              <button type="button" onClick={() => setView("activity")}><span>Activity</span><ChevronRight size={19} /></button>
+              <button type="button" disabled={!userProfile} onClick={() => setView("activity")}><span>My activities</span><ChevronRight size={19} /></button>
               <button type="button" disabled title="Coming soon" aria-label="My saves, coming soon"><span>My saves<small>Coming soon</small></span><ChevronRight size={19} /></button>
               <button type="button" onClick={() => setView("privacy")}><span>Privacy policy</span><ChevronRight size={19} /></button>
               <button type="button" onClick={() => setView("terms")}><span>Terms of use</span><ChevronRight size={19} /></button>
@@ -80,11 +81,7 @@ export function ProfileSheet({ isOpen, profileInitial, telegramUser, userProfile
             {localError && <p className="onboarding-error">{localError}</p>}
             {profileError && <p className="onboarding-error">{profileError}</p>}
             <button type="button" className="btn-primary onboarding-submit" onClick={() => void save()} disabled={isSavingProfile || !userProfile}>{isSavingProfile ? "Saving..." : "Save profile"}</button>
-          </div> : isArticle ? <ProfileArticle kind={view} onBack={() => setView("menu")} /> : <div className="profile-page__subview">
-            <h1>Activity</h1>
-            <div className="profile-page__activity"><strong>{placesAddedCount}</strong><span>Places added</span></div>
-            {hasPendingSubmission && <p className="profile-page__note">One submitted place is pending confirmation.</p>}
-          </div>}
+          </div> : isArticle ? <ProfileArticle kind={view} onBack={() => setView("menu")} /> : <Activities telegramInitData={telegramInitData} />}
         </div>
       </div>
     </section>

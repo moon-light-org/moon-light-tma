@@ -2,11 +2,15 @@ const API_BASE_URL = (import.meta.env?.VITE_BACKEND_URL || "http://localhost:300
 
 export class HttpError extends Error {
   readonly status: number;
+  readonly code?: string;
+  readonly nextEligibleAt?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string, nextEligibleAt?: string) {
     super(message);
     this.name = "HttpError";
     this.status = status;
+    this.code = code;
+    this.nextEligibleAt = nextEligibleAt;
   }
 }
 
@@ -48,15 +52,16 @@ export async function httpJson<T>(path: string, options: FetchOptions = {}): Pro
 
   if (!response.ok) {
     let message = `Request failed: ${response.status}`;
+    let detail: { error?: string; code?: string; nextEligibleAt?: string } = {};
     try {
-      const data = (await response.json()) as { error?: string };
-      if (data.error) {
-        message = data.error;
+      detail = await response.json();
+      if (detail?.error) {
+        message = detail.error;
       }
     } catch {
       // no-op
     }
-    throw new HttpError(message, response.status);
+    throw new HttpError(message, response.status, detail?.code, detail?.nextEligibleAt);
   }
 
   if (response.status === 204) {
