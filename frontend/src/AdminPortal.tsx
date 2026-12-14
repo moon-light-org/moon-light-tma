@@ -1,5 +1,15 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Users, MapPin, Flag, LogOut, RefreshCw, Moon, ArrowLeft, LockKeyhole } from "lucide-react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
+import {
+  Users,
+  MapPin,
+  Flag,
+  LogOut,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  ArrowLeft,
+  LockKeyhole,
+} from "lucide-react";
 import { httpJson, HttpError } from "./shared/api/http";
 import type { Location, LocationReview, AdminLocationReport } from "./entities/location/model/types";
 import type { UserProfile } from "./entities/user/model/types";
@@ -21,7 +31,6 @@ const date = (value: string) => new Date(value).toLocaleDateString(undefined, { 
 function Brand() {
   return (
     <div className="brand">
-      <Moon fill="currentColor" size={21} />
       MoonLight <small>Admin</small>
     </div>
   );
@@ -33,10 +42,13 @@ export function Admin() {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!token) return;
-    const timer = window.setTimeout(() => {
-      setToken("");
-      setError("Your session expired. Sign in again.");
-    }, 30 * 60 * 1000);
+    const timer = window.setTimeout(
+      () => {
+        setToken("");
+        setError("Your session expired. Sign in again.");
+      },
+      30 * 60 * 1000,
+    );
     return () => window.clearTimeout(timer);
   }, [token]);
 
@@ -96,7 +108,12 @@ function Dashboard({ token, logout }: { token: string; logout: (expired?: boolea
   const [tab, setTab] = useState<Tab>("members");
   const [place, setPlace] = useState<Location | null>(null);
   const [pending, setPending] = useState(false);
-  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [locationsPage, setLocationsPage] = useState(1);
+  const last = Math.max(1, Math.ceil(total / size));
+  const pages = [...new Set([1, page - 1, page, page + 1, last])].filter((n) => n >= 1 && n <= last);
   const [version, setVersion] = useState(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,15 +123,23 @@ function Dashboard({ token, logout }: { token: string; logout: (expired?: boolea
   const [filter, setFilter] = useState("");
   const path = "/api/portal/" + (place ? "locations/" + place.id + "/reviews" : tab);
   const url =
-    path + "?offset=" + offset + (tab === "locations" && !place && pending ? "&pending=true" : "");
+    path +
+    "?page=" +
+    page +
+    "&size=" +
+    size +
+    (tab === "locations" && !place && pending ? "&pending=true" : "");
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
     setRows([]);
-    httpJson<Row[]>(url, { baseUrl, bearer: token })
+    httpJson<{ items: Row[]; total: number }>(url, { baseUrl, bearer: token })
       .then((data) => {
-        if (active) setRows(data);
+        if (!active) return;
+        setTotal(data.total);
+        setPage(Math.min(page, Math.max(1, Math.ceil(data.total / size))));
+        setRows(data.items);
       })
       .catch((e) => {
         if (active) {
@@ -128,11 +153,13 @@ function Dashboard({ token, logout }: { token: string; logout: (expired?: boolea
     return () => {
       active = false;
     };
-  }, [url, version, token, logout]);
-  function navigate(next: Tab, location: Location | null = null, start = 0) {
+  }, [url, version, token, logout, page, size]);
+  function navigate(next: Tab, location: Location | null = null, start = 1) {
     setTab(next);
     setPlace(location);
-    setOffset(start);
+    if (location && !place) setLocationsPage(page);
+    setPage(start);
+    window.scrollTo(0, 0);
     setFilter("");
     setNotice("");
     setError("");
@@ -275,7 +302,7 @@ function Dashboard({ token, logout }: { token: string; logout: (expired?: boolea
           ))}
         </nav>
         {place && (
-          <button onClick={() => navigate("locations")}>
+          <button onClick={() => navigate("locations", null, locationsPage)}>
             <ArrowLeft size={16} />
             Locations
           </button>
@@ -326,19 +353,61 @@ function Dashboard({ token, logout }: { token: string; logout: (expired?: boolea
           )}
         </fieldset>
         <footer>
-          <button
-            disabled={!offset || saving || loading}
-            onClick={() => navigate(tab, place, offset - 50)}
-          >
-            Previous
-          </button>
-          Page {offset / 50 + 1}
-          <button
-            disabled={rows.length < 50 || saving || loading}
-            onClick={() => navigate(tab, place, offset + 50)}
-          >
-            Next
-          </button>
+          <label>
+            Rows per page
+            <select
+              value={size}
+              disabled={saving || loading}
+              onChange={(event) => {
+                setSize(Number(event.target.value));
+                setLocationsPage(1);
+                navigate(tab, place);
+              }}
+            >
+              {[10, 25, 50].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          {!loading && !error && (
+            <span aria-live="polite">
+              {total
+                ? ((page - 1) * size + 1).toLocaleString() +
+                  "–" +
+                  Math.min(page * size, total).toLocaleString()
+                : "0"}{" "}
+              of {total.toLocaleString()}
+            </span>
+          )}
+          <nav aria-label="Pagination">
+            <button
+              aria-label="Previous page"
+              disabled={saving || loading || page === 1}
+              onClick={() => navigate(tab, place, page - 1)}
+            >
+              <ChevronLeft size={17} />
+            </button>
+            {pages.map((n, i) => (
+              <Fragment key={n}>
+                {i > 0 && n - pages[i - 1] > 1 && <span aria-hidden="true">…</span>}
+                <button
+                  aria-label={"Page " + n}
+                  aria-current={n === page ? "page" : undefined}
+                  disabled={saving || loading}
+                  onClick={() => navigate(tab, place, n)}
+                >
+                  {n}
+                </button>
+              </Fragment>
+            ))}
+            <button
+              aria-label="Next page"
+              disabled={saving || loading || page >= last}
+              onClick={() => navigate(tab, place, page + 1)}
+            >
+              <ChevronRight size={17} />
+            </button>
+          </nav>
         </footer>
       </main>
     </>

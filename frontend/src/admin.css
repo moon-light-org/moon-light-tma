@@ -220,3 +220,47 @@ footer {
     padding: 24px;
   }
 }
+
+footer {
+  flex-wrap: wrap;
+  color: #52617a;
+  gap: 12px;
+}
+footer label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+footer select {
+  font: inherit;
+  color: #172237;
+  padding: 8px;
+  background: white;
+  border: 1px solid #dbe1eb;
+  border-radius: 9px;
+}
+footer nav {
+  gap: 4px;
+  margin: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+footer nav button {
+  padding: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  font-variant-numeric: tabular-nums;
+}
+footer nav button:not([aria-current]):hover {
+  background: #e4eaf5;
+}
+@media (max-width: 720px) {
+  footer nav {
+    width: 100%;
+    gap: 2px;
+  }
+  footer nav button {
+    min-width: 32px;
+    padding: 4px;
+  }
+}
