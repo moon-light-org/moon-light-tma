@@ -16,7 +16,7 @@ const adminSheet = readFileSync("src/widgets/mobile-home/AdminSheet.tsx", "utf8"
 const lotties = readFileSync("src/shared/ui/lotties.ts", "utf8");
 const userApi = readFileSync("src/entities/user/api/userApi.ts", "utf8");
 
-assert.match(indexHtml, /dotlottie-wc@0\.9\.14/);
+assert.match(readFileSync("src/renderApp.tsx", "utf8"), /dotlottie-wc@0\.9\.14/);
 assert.match(indexHtml, /maximum-scale=1\.0/);
 assert.match(indexHtml, /user-scalable=no/);
 
@@ -27,7 +27,7 @@ assert.doesNotMatch(onboarding, /onboarding-blob/);
 assert.match(lotties, /8a8f2201-3695-4c92-8336-0a478f50f2f4\/sKfxVRewDm\.lottie/);
 assert.match(addLocation, /create-location-loading-lottie/);
 
-assert.match(locationDetail, /location-detail-hero__skeleton/);
+assert.match(locationDetail, /location-detail-hero__icon/);
 assert.doesNotMatch(locationDetail, />No image</);
 assert.match(locationDetail, /Add review/);
 assert.match(locationDetail, /location-review-carousel/);
@@ -60,7 +60,7 @@ assert.match(reviewFlow, />Next</);
 assert.match(reviewFlow, /const stepHeadingRef = useRef<HTMLHeadingElement>\(null\)/);
 assert.match(reviewFlow, /ref=\{stepHeadingRef\} tabIndex=\{-1\}/);
 assert.match(reviewFlow, /aria-pressed=\{rating === option\.value\}/);
-assert.match(reviewFlow, /className="review-flow-rating-description" aria-live="polite"/);
+assert.match(reviewFlow, /review-flow-rating-description.*aria-live="polite"/);
 assert.match(reviewFlow, /className="review-flow-navigation"/);
 assert.match(reviewFlow, />Back</);
 assert.match(reviewFlow, /disabled=\{isSubmitting\}/);
@@ -147,10 +147,10 @@ assert.match(locationMap, /isPickingLocation/);
 assert.match(locationMap, /if \(isPickingLocation\) onMapPickLocation/);
 assert.match(locationMap, /mainCategory: location\.main_category/);
 assert.match(locationMap, /isApproved: location\.is_approved/);
-assert.match(locationMap, /registerMarkerImages/);
-assert.match(locationMap, /rasterizeMarker/);
-assert.match(locationMap, /getImageData/);
-assert.match(locationMap, /POINT_FALLBACK_LAYER_ID/);
+assert.match(locationMap, /markerLocations\.map/);
+assert.match(locationMap, /const Icon = category\.Icon/);
+assert.match(locationMap, /map-location-marker__spot\s*">\s*<Icon/);
+assert.match(locationMap, /onLocationSelect\(location\)/);
 assert.doesNotMatch(locationMap, /map\.loadImage/);
 assert.match(mainCategories, /"accommodation"/);
 assert.match(mainCategories, /"bitcoin"/);
