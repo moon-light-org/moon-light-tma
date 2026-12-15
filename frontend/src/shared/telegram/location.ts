@@ -1,59 +1,52 @@
-import { loadTelegramWebApp } from "./webAppSdk.js";
+import { isTimeoutError, locationManager, postEvent, request } from "@telegram-apps/sdk-react";
 
 export type Coordinates = { latitude: number; longitude: number };
 export type LocationFix = Coordinates & { accuracyMeters: number | null };
 
-type LocationManager = {
-  isInited: boolean;
-  isLocationAvailable: boolean;
-  isAccessRequested: boolean;
-  isAccessGranted: boolean;
-  init(callback: () => void): void;
-  getLocation(callback: (location: (Coordinates & { horizontal_accuracy?: number | null }) | null) => void): void;
-  openSettings(): void;
-};
+export class LocationDeniedError extends Error {}
 
-class LocationTimeoutError extends Error {}
-
-function getLocationManager(): LocationManager | null {
-  if (typeof window === "undefined") return null;
-  const webApp = (window as Window & {
-    Telegram?: { WebApp?: {
-      initData?: string;
-      isVersionAtLeast?: (version: string) => boolean;
-      LocationManager?: LocationManager;
-    } };
-  }).Telegram?.WebApp;
-  if (!webApp?.initData || !webApp.isVersionAtLeast?.("8.0")) return null;
-  return webApp.LocationManager ?? null;
-}
-
-function waitForCallback<T>(start: (done: (result: T) => void) => void, timeoutMs = 20000): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new LocationTimeoutError("Location is taking too long. Try again or use search.")), timeoutMs);
-    const done = (result: T) => {
-      clearTimeout(timeout);
-      resolve(result);
-    };
-    try {
-      start(done);
-    } catch (error) {
-      clearTimeout(timeout);
-      reject(error);
-    }
-  });
-}
+let telegramDenied = false;
 
 export function canRequestLocation(): boolean {
-  return Boolean(getLocationManager() || (typeof navigator !== "undefined" && navigator.geolocation));
+  return locationManager.isSupported() || (typeof navigator !== "undefined" && !!navigator.geolocation);
 }
 
-// Call directly from a click handler: Telegram requires a user gesture.
+// Telegram requires a user gesture to open settings.
 export function openLocationSettingsIfDenied(): boolean {
-  const manager = getLocationManager();
-  if (!manager?.isInited || !manager.isLocationAvailable || !manager.isAccessRequested || manager.isAccessGranted) return false;
-  manager.openSettings();
+  if (!telegramDenied || !locationManager.isSupported()) return false;
+  postEvent("web_app_open_location_settings");
+  telegramDenied = false;
   return true;
+}
+
+// Use the bridge initialized in init.ts. Loading a second SDK from telegram.org
+// made every location request depend on a separate network request at startup.
+async function telegramPosition(): Promise<LocationFix | null> {
+  if (!locationManager.isSupported()) return null;
+  try {
+    const status = await request("web_app_check_location", "location_checked", { timeout: 8000 });
+    if (!status.available) return null;
+    telegramDenied = !!status.access_requested && !status.access_granted;
+    if (telegramDenied) {
+      throw new LocationDeniedError("Location access is disabled. Tap the location button to open Telegram settings, or use search.");
+    }
+    const fix = await request("web_app_request_location", "location_requested", { timeout: 8000 });
+    if (!fix.available) {
+      telegramDenied = true;
+      throw new LocationDeniedError("Location was not shared. Enable location access and try again.");
+    }
+    if (!Number.isFinite(fix.latitude) || !Number.isFinite(fix.longitude)) {
+      throw new Error("Your current location is unavailable. Try again.");
+    }
+    return {
+      latitude: fix.latitude,
+      longitude: fix.longitude,
+      accuracyMeters: Number.isFinite(fix.horizontal_accuracy) ? fix.horizontal_accuracy! : null,
+    };
+  } catch (error) {
+    if (isTimeoutError(error) && !telegramDenied) return null;
+    throw error;
+  }
 }
 
 function browserPosition(options: PositionOptions): Promise<GeolocationPosition> {
@@ -69,45 +62,8 @@ function browserErrorMessage(error: unknown): string {
 }
 
 export async function getCurrentLocation(): Promise<Coordinates> {
-  const sdkLoaded = typeof document === "undefined" ? true : await loadTelegramWebApp();
-  // Avoid a second permission path if the native bridge hasn't arrived yet.
-  if (!sdkLoaded && /tgWebAppData=/.test(window.location.hash + window.location.search)) {
-    throw new Error("Telegram location is still starting. Try the location button again or use search.");
-  }
-  const manager = getLocationManager();
-  if (manager) {
-    let nativeReady = manager.isInited;
-    if (!manager.isInited) {
-      try {
-        await waitForCallback<void>((done) => manager.init(() => done()), 8000);
-        nativeReady = true;
-      } catch (error) {
-        if (!(error instanceof LocationTimeoutError)) throw error;
-      }
-    }
-    if (manager.isAccessRequested && !manager.isAccessGranted) {
-      throw new Error("Location access is disabled. Tap the location button to open Telegram settings, or use search.");
-    }
-    if (nativeReady && manager.isLocationAvailable) {
-      let location: Coordinates | null | undefined;
-      try {
-        location = await waitForCallback<Coordinates | null>((done) => manager.getLocation(done), 8000);
-      } catch (error) {
-        if (!(error instanceof LocationTimeoutError)) throw error;
-      }
-      if (location === null) {
-        // Do not ask through the browser after Telegram has declined the request.
-        throw new Error("Location was not shared. You can enable it in the bot's location settings or use search.");
-      }
-      if (location) {
-        if (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) {
-          throw new Error("Your current location is unavailable right now. Try again or use search.");
-        }
-        return { latitude: location.latitude, longitude: location.longitude };
-      }
-    }
-  }
-
+  const fix = await telegramPosition();
+  if (fix) return { latitude: fix.latitude, longitude: fix.longitude };
   if (typeof navigator === "undefined" || !navigator.geolocation) {
     throw new Error("Geolocation is not available on this device.");
   }
@@ -128,47 +84,9 @@ export async function getCurrentLocation(): Promise<Coordinates> {
 }
 
 /** Check-ins need a new fix and its reported accuracy, not the map's cached coordinates. */
-export class LocationDeniedError extends Error {}
-
 export async function getCheckInLocation(): Promise<LocationFix> {
-  const sdkLoaded = typeof document === "undefined" ? true : await loadTelegramWebApp();
-  if (!sdkLoaded && /tgWebAppData=/.test(window.location.hash + window.location.search)) {
-    throw new Error("Telegram location is still starting. Try again.");
-  }
-  const manager = getLocationManager();
-  if (manager) {
-    let nativeReady = manager.isInited;
-    if (!nativeReady) {
-      try {
-        await waitForCallback<void>((done) => manager.init(() => done()), 8000);
-        nativeReady = true;
-      } catch (error) {
-        if (!(error instanceof LocationTimeoutError)) throw error;
-      }
-    }
-    if (manager.isAccessRequested && !manager.isAccessGranted) {
-      throw new LocationDeniedError("Location access is disabled. Open Telegram location settings and try again.");
-    }
-    if (nativeReady && manager.isLocationAvailable) {
-      let location: (Coordinates & { horizontal_accuracy?: number | null }) | null | undefined;
-      try {
-        location = await waitForCallback<Coordinates & { horizontal_accuracy?: number | null } | null>((done) => manager.getLocation(done), 8000);
-      } catch (error) {
-        if (!(error instanceof LocationTimeoutError)) throw error;
-      }
-      if (location === null) throw new LocationDeniedError("Location was not shared. Enable location access and try again.");
-      if (location) {
-        if (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) {
-          throw new Error("Your current location is unavailable. Try again.");
-        }
-        return {
-          latitude: location.latitude,
-          longitude: location.longitude,
-          accuracyMeters: Number.isFinite(location.horizontal_accuracy) ? location.horizontal_accuracy! : null,
-        };
-      }
-    }
-  }
+  const fix = await telegramPosition();
+  if (fix) return fix;
   if (typeof navigator === "undefined" || !navigator.geolocation) {
     throw new Error("Geolocation is not available on this device.");
   }

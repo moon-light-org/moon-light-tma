@@ -1,5 +1,4 @@
 import { init } from "./init";
-import { loadTelegramWebApp } from "./shared/telegram/webAppSdk";
 
 const root = document.getElementById("root")!;
 const retry = document.getElementById("startup-retry")!;
@@ -14,7 +13,6 @@ async function start() {
     await import("./admin");
     return;
   }
-  void loadTelegramWebApp();
   void init({ debug: import.meta.env.DEV, eruda: false, mockForMacOS: true })
     .catch((error: unknown) => console.warn("TMA init failed:", error));
   await import("./renderApp");
